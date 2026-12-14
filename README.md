@@ -38,8 +38,8 @@ It exits `1` when it finds an error, so it can gate a build or a deploy.
 | `title`, `meta-description`, `canonical` | warning | The page is missing one of the three. Pages marked `noindex` are not asked for a canonical. |
 | `img-alt` | warning | `<img>` elements with no `alt` attribute at all (an empty `alt=""` is fine and is how you mark decorative images). |
 
-External links are not fetched. This is a build-time check that runs in well
-under a second on a few hundred pages, with no network access and no
+External links are not fetched. This is a build-time check that runs in a
+second or two on a few hundred pages, with no network access and no
 dependencies.
 
 ## Install

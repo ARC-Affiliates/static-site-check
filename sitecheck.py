@@ -169,7 +169,9 @@ class SiteChecker:
         self.ignore_prefixes = ignore_prefixes
         self.pages: Dict[str, PageReport] = {}
         self._ids_by_page: Dict[str, Set[str]] = {}
-        self._file_cache: Dict[str, bool] = {}
+        self._files: Set[str] = set()   # every file under root, as "/a/b.ext"
+        self._dirs: Set[str] = set()    # every folder under root, as "/a/b"
+        self._index_files()
 
     # ----- file resolution -------------------------------------------------
 
@@ -182,14 +184,30 @@ class SiteChecker:
                     out.append(Path(dirpath) / f)
         return sorted(out)
 
+    def _index_files(self) -> None:
+        """Walk the root once so every later lookup is a set membership test."""
+        for dirpath, dirnames, filenames in os.walk(self.root):
+            dirnames[:] = [d for d in dirnames if not d.startswith(".")]
+            d = Path(dirpath).relative_to(self.root).as_posix()
+            d = "" if d == "." else "/" + d
+            self._dirs.add(d or "/")
+            for f in filenames:
+                self._files.add((d + "/" + f) if d else "/" + f)
+
+    @staticmethod
+    def _norm(rel: str) -> str:
+        rel = "/" + rel.lstrip("/")
+        while "//" in rel:
+            rel = rel.replace("//", "/")
+        return rel
+
     def _exists(self, rel: str) -> bool:
-        if rel in self._file_cache:
-            return self._file_cache[rel]
-        p = (self.root / rel.lstrip("/")).resolve()
-        ok = self.root in p.parents or p == self.root
-        ok = ok and p.exists()
-        self._file_cache[rel] = ok
-        return ok
+        """True if `rel` (root-relative) is a file or a folder inside the root."""
+        n = self._norm(rel)
+        return n in self._files or n.rstrip("/") in self._dirs
+
+    def _is_file(self, rel: str) -> bool:
+        return self._norm(rel) in self._files
 
     def resolve_page(self, rel: str) -> Optional[str]:
         """Return the site-relative path of the file that serves `rel`, or None."""
@@ -201,10 +219,8 @@ class SiteChecker:
             candidates.append(rel + ".html")
             candidates += [rel + "/" + i for i in self.index_names]
         for c in candidates:
-            if self._exists(c):
-                p = (self.root / c.lstrip("/")).resolve()
-                if p.is_file():
-                    return "/" + p.relative_to(self.root).as_posix()
+            if self._is_file(c):
+                return self._norm(c)
         return None
 
     def _is_internal(self, url: str) -> Optional[Tuple[str, str]]:
@@ -332,7 +348,7 @@ class SiteChecker:
             target = self._join(rel, path)
             if any(target.startswith(pre) for pre in self.ignore_prefixes):
                 continue
-            if not self._exists(unquote(target)):
+            if not self._is_file(unquote(target)):
                 rep.findings.append(Finding("error", "missing-asset", rel,
                                             "referenced file is missing", target=href))
 
