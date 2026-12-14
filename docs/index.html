@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>sitecheck: a crawl checker for static HTML sites</title>
+<meta name="description" content="sitecheck is a single-file, dependency-free Python tool that crawls a built static site and reports broken links, missing assets, invalid JSON-LD, duplicate ids and h1 problems before you deploy. MIT licensed, by ARC Affiliates.">
+<link rel="canonical" href="https://arc-affiliates.github.io/static-site-check/">
+<style>
+  :root { --navy:#0b1a33; --blue:#40c4fe; --ink:#1b2430; --muted:#5b6673; --bg:#f7f8fa; }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:var(--navy); color:#fff; padding:56px 20px 48px; }
+  .wrap { max-width:820px; margin:0 auto; }
+  h1 { font-size:2.2rem; margin:0 0 .4rem; letter-spacing:-.02em; }
+  header p { margin:0; font-size:1.15rem; color:#cfe6f5; }
+  header a { color:var(--blue); }
+  main { padding:40px 20px 64px; }
+  h2 { margin-top:2.2rem; font-size:1.4rem; letter-spacing:-.01em; }
+  pre { background:#0f1f3d; color:#e6eef7; padding:16px 18px; border-radius:8px; overflow:auto; font-size:.9rem; line-height:1.5; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  p code, li code, td code { background:#e9edf2; padding:.1em .35em; border-radius:4px; font-size:.92em; }
+  table { border-collapse:collapse; width:100%; font-size:.95rem; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid #dde3ea; vertical-align:top; }
+  th { color:var(--muted); font-weight:600; }
+  .btn { display:inline-block; background:var(--blue); color:var(--navy); font-weight:700; padding:10px 18px; border-radius:6px; text-decoration:none; margin:18px 10px 0 0; }
+  .btn.alt { background:transparent; color:#fff; border:1px solid rgba(255,255,255,.5); }
+  footer { color:var(--muted); font-size:.95rem; border-top:1px solid #dde3ea; padding:28px 20px; }
+  footer a { color:var(--navy); }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>sitecheck</h1>
+    <p>A crawl checker for static HTML sites. One Python file, no dependencies, exits non-zero when something is broken.</p>
+    <a class="btn" href="https://github.com/ARC-Affiliates/static-site-check">View on GitHub</a>
+    <a class="btn alt" href="https://raw.githubusercontent.com/ARC-Affiliates/static-site-check/main/sitecheck.py">Download sitecheck.py</a>
+  </div>
+</header>
+<main>
+  <div class="wrap">
+    <h2>What it does</h2>
+    <p>Point it at the folder your static-site generator produces and it walks every HTML page in it. It resolves every internal link to a real file, checks every fragment link against the ids on the target page, confirms every image, srcset candidate, script, stylesheet, icon and poster exists, parses every JSON-LD block and checks it has a <code>@context</code> and a <code>@type</code> on every node, flags duplicate <code>id</code> attributes, and insists on exactly one <code>&lt;h1&gt;</code> per page. Missing titles, meta descriptions, canonicals and image alt attributes come back as warnings.</p>
+
+<pre><code>python sitecheck.py ./public --base-url https://example.com
+
+/about/index.html
+  ERROR   h1               page has 2 &lt;h1&gt; elements (want exactly 1)
+  ERROR   jsonld           JSON-LD block 1 has a node without @type
+/index.html
+  ERROR   duplicate-id     duplicate id attribute  [nav]
+  ERROR   missing-asset    referenced file is missing  [/assets/photo@2x.webp]
+  ERROR   broken-link      internal link does not resolve to a file  [/nowhere/]
+  ERROR   broken-fragment  fragment target id not found on this page  [#nope]
+
+2 HTML pages checked: 6 errors, 0 warnings</code></pre>
+
+    <h2>Checks</h2>
+    <table>
+      <tr><th>Check</th><th>Level</th><th>Meaning</th></tr>
+      <tr><td><code>broken-link</code></td><td>error</td><td>An internal link does not resolve to a file. Clean URLs, <code>.html</code> and <code>index.html</code> forms are all tried.</td></tr>
+      <tr><td><code>broken-fragment</code></td><td>error</td><td>A <code>#section</code> link names an id that is not on the target page.</td></tr>
+      <tr><td><code>missing-asset</code></td><td>error</td><td>A referenced image, script, stylesheet, icon, manifest, preload, media file or poster is not in the folder.</td></tr>
+      <tr><td><code>jsonld</code></td><td>error</td><td>A JSON-LD block does not parse, lacks <code>@context</code>, or has a node without <code>@type</code>.</td></tr>
+      <tr><td><code>duplicate-id</code></td><td>error</td><td>The same id appears twice on one page.</td></tr>
+      <tr><td><code>h1</code></td><td>error</td><td>Zero or more than one <code>&lt;h1&gt;</code>.</td></tr>
+      <tr><td><code>title</code>, <code>meta-description</code>, <code>canonical</code>, <code>img-alt</code></td><td>warning</td><td>Missing basics that are usually worth fixing.</td></tr>
+    </table>
+
+    <h2>Use it as a deploy gate</h2>
+<pre><code>python build.py &amp;&amp; python sitecheck.py public --base-url https://example.com || exit 1</code></pre>
+    <p>Add <code>--json report.json</code> to keep a machine-readable report, <code>--ignore-prefix /api/</code> for paths your host serves from somewhere other than the folder, and <code>--fail-on-warnings</code> if you want the warnings to block too.</p>
+
+    <h2>Why it exists</h2>
+    <p><a href="https://arcaffiliates.com/web-design/">ARC Affiliates</a> is a web development company in Middleton, Florida that builds websites for local businesses as static HTML from a generator and deploys the output to an edge network. A site with a few hundred pages and a JSON-LD graph on every one accumulates small breakages quickly: a renamed image, a moved city page, a trailing comma that silently empties a page's structured data. These are the checks that caught real problems on real builds, so every ARC site runs them before it is allowed to deploy. sitecheck is that step, made standalone and released under the MIT license.</p>
+  </div>
+</main>
+<footer>
+  <div class="wrap">
+    sitecheck is maintained by <a href="https://arcaffiliates.com/">ARC Affiliates</a>, a web development and local SEO company in Middleton, FL. Source and issues on <a href="https://github.com/ARC-Affiliates/static-site-check">GitHub</a>. MIT License.
+  </div>
+</footer>
+</body>
+</html>

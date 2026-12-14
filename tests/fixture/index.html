@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fixture home</title>
+<meta name="description" content="A tiny site used by sitecheck's tests.">
+<link rel="canonical" href="https://example.com/">
+<link rel="stylesheet" href="/assets/site.css">
+<link rel="icon" href="/assets/missing-icon.png">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"LocalBusiness","name":"Fixture Co"}
+</script>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebSite","name":"Fixture",}
+</script>
+</head>
+<body>
+<h1 id="top-heading">Fixture home</h1>
+<nav id="nav">
+  <a href="/about/">About</a>
+  <a href="about/#team">Team</a>
+  <a href="/about/#missing-section">Broken fragment</a>
+  <a href="/nowhere/">Broken link</a>
+  <a href="https://example.com/about/">Absolute internal</a>
+  <a href="https://other.example/">External</a>
+  <a href="mailto:hi@example.com">Mail</a>
+  <a href="#nav">Same page</a>
+  <a href="#nope">Same page broken</a>
+</nav>
+<img src="/assets/photo.webp" srcset="/assets/photo.webp 1x, /assets/photo@2x.webp 2x" alt="Photo">
+<img src="/assets/no-alt.webp">
+<div id="nav">duplicate id</div>
+<script src="/assets/app.js"></script>
+</body>
+</html>
